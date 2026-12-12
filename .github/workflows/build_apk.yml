@@ -1,0 +1,34 @@
+name: Build APK mySugr
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Adauga mySugr in lista Companion
+        run: |
+          F=app/src/main/java/com/eveningoutpost/dexdrip/services/UiBasedCollector.java
+          sed -i -e '/coOptedPackages.add("com.dexcom.dexcomone");/a\        coOptedPackages.add("com.mysugr.android.companion");' \
+                 -e '/coOptedPackagesAll.add("com.dexcom.dexcomone");/a\        coOptedPackagesAll.add("com.mysugr.android.companion");' "$F"
+          test "$(grep -c 'com.mysugr.android.companion' "$F")" -eq 2
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Compileaza APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleProdDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xdrip-mysugr
+          path: app/build/outputs/apk/prod/debug/*.apk
