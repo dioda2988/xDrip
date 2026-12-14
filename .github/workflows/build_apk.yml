@@ -16,6 +16,55 @@ jobs:
                  -e '/coOptedPackagesAll.add("com.dexcom.dexcomone");/a\        coOptedPackagesAll.add("com.mysugr.android.companion");' "$F"
           test "$(grep -c 'com.mysugr.android.companion' "$F")" -eq 2
 
+      - name: Corectie glicemie
+        run: |
+          python3 - <<'EOF'
+          def sub(path, old, new):
+              s = open(path, encoding="utf-8").read()
+              assert s.count(old) == 1, f"Nu gasesc locul unic in {path}: {old}"
+              open(path, "w", encoding="utf-8").write(s.replace(old, new))
+
+          J = "app/src/main/java/com/eveningoutpost/dexdrip/services/UiBasedCollector.java"
+          X = "app/src/main/res/xml/pref_advanced_settings.xml"
+
+          sub(J, "import com.eveningoutpost.dexdrip.utilitymodels.PersistentStore;\n",
+                 "import com.eveningoutpost.dexdrip.utilitymodels.PersistentStore;\n"
+                 "import com.eveningoutpost.dexdrip.utilitymodels.Pref;\n")
+
+          sub(J, "BgReading.bgReadingInsertFromG5(mgdl, timestamp);",
+                 "BgReading.bgReadingInsertFromG5(mgdl + companionOffset(), timestamp);")
+
+          sub(J, "    static boolean isValidMmol(final String text) {",
+                 """    // corectie fixa in mg/dL, intre -40 si +40; gol sau invalid = 0
+              private static int companionOffset() {
+                  try {
+                      final int v = Integer.parseInt(Pref.getString("companion_glucose_offset", "0").trim());
+                      return Math.max(-40, Math.min(40, v));
+                  } catch (NumberFormatException e) {
+                      return 0;
+                  }
+              }
+
+              static boolean isValidMmol(final String text) {""")
+
+          anchor = '            <SwitchPreference\n                android:defaultValue="false"\n                android:key="fetch_iob_from_companion_app"'
+          sub(X, anchor,
+                 '            <EditTextPreference\n'
+                 '                android:defaultValue="0"\n'
+                 '                android:inputType="numberSigned"\n'
+                 '                android:key="companion_glucose_offset"\n'
+                 '                android:summary="mg/dL, ex: -10. Intre -40 si 40, 0 = fara corectie"\n'
+                 '                android:title="Corectie glicemie Companion" />\n' + anchor)
+          EOF
+
+      - name: Cheie de semnare fixa
+        env:
+          KS: ${{ secrets.DEBUG_KEYSTORE }}
+        run: |
+          test -n "$KS"
+          mkdir -p ~/.android
+          echo "$KS" | base64 -d > ~/.android/debug.keystore
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
