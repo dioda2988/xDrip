@@ -17,6 +17,8 @@ import com.eveningoutpost.dexdrip.tables.CalibrationDataTable;
 import com.eveningoutpost.dexdrip.utilitymodels.CollectionServiceStarter;
 import com.eveningoutpost.dexdrip.utilitymodels.Experience;
 import com.eveningoutpost.dexdrip.stats.StatsActivity;
+import com.eveningoutpost.dexdrip.healthconnect.HealthConnectEntry;
+import com.eveningoutpost.dexdrip.healthconnect.HealthExtraActivity;
 import com.eveningoutpost.dexdrip.utils.DexCollectionType;
 import com.eveningoutpost.dexdrip.utils.Preferences;
 
@@ -146,6 +148,11 @@ public class NavDrawerBuilder {
 
             this.nav_drawer_options.add(context.getString(R.string.history));
             this.nav_drawer_intents.add(new Intent(context, BGHistory.class));
+        }
+
+        if (HealthConnectEntry.enabled()) {
+            this.nav_drawer_options.add("Somn și tensiune");
+            this.nav_drawer_intents.add(new Intent(context, HealthExtraActivity.class));
         }
 
         this.nav_drawer_options.add(context.getString(R.string.settings));

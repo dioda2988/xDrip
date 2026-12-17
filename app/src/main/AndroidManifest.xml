@@ -91,6 +91,8 @@
     <uses-permission android:name="android.permission.health.READ_POWER" />
     <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.READ_BLOOD_PRESSURE" />
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
     <uses-permission android:name="android.permission.health.READ_SPEED" />
     <uses-permission android:name="android.permission.health.READ_WHEELCHAIR_PUSHES" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
@@ -334,6 +336,11 @@
             android:name=".PhoneKeypadInputActivity"
             android:label="Keypad Input"
             android:theme="@style/PopUpKeypad" />
+        <activity
+            android:name=".healthconnect.HealthExtraActivity"
+            android:configChanges="orientation|screenSize"
+            android:label="Somn și tensiune"
+            android:parentActivityName=".Home" />
         <activity
             android:name=".NoteSearch"
             android:configChanges="orientation|screenSize"

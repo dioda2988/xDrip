@@ -18,6 +18,7 @@ import androidx.health.connect.client.changes.Change;
 import androidx.health.connect.client.changes.UpsertionChange;
 import androidx.health.connect.client.permission.HealthPermission;
 import androidx.health.connect.client.records.BloodGlucoseRecord;
+import androidx.health.connect.client.records.BloodPressureRecord;
 import androidx.health.connect.client.records.DistanceRecord;
 import androidx.health.connect.client.records.ElevationGainedRecord;
 import androidx.health.connect.client.records.ExerciseSessionRecord;
@@ -94,7 +95,9 @@ public class HealthGamut {
             HealthPermission.getWritePermission(createKotlinClass(BloodGlucoseRecord.class)),
             HealthPermission.getReadPermission(createKotlinClass(HydrationRecord.class)),
             HealthPermission.getReadPermission(createKotlinClass(NutritionRecord.class)),
-            HealthPermission.getWritePermission(createKotlinClass(NutritionRecord.class))
+            HealthPermission.getWritePermission(createKotlinClass(NutritionRecord.class)),
+            HealthPermission.getReadPermission(createKotlinClass(BloodPressureRecord.class)),
+            HealthConnectExtras.PERM_BACKGROUND
     };
 
     private static final String[] minimalPermissionList = {
@@ -115,6 +118,7 @@ public class HealthGamut {
     private static final Set<? extends KClass<? extends Record>> records = new HashSet<>(recordList);
 
     private static volatile String token = null;
+    private static volatile Set<String> granted = new HashSet<>();
 
     private final Context context;
     private HealthConnectClient client;
@@ -143,6 +147,10 @@ public class HealthGamut {
 
                         } else {
                             Log.d(TAG, "Got permissions!");
+                            if (!result.equals(granted)) {
+                                granted = new HashSet<>(result);
+                                token = null; // tipurile citite s-au schimbat, refacem tokenul
+                            }
                             getAllDataIfEnabled();
                         }
                     } catch (Exception e) {
@@ -300,6 +308,7 @@ public class HealthGamut {
                                     if (record instanceof HeartRateRecord) {
                                         reply.heartRateRecords.add((HeartRateRecord) record);
                                     }
+                                    HealthConnectExtras.processRecord(record);
                                 } else {
                                     Log.d(TAG, "Unhandled change record of type: " + change.getClass().getSimpleName());
                                 }
@@ -352,6 +361,7 @@ public class HealthGamut {
                     // rate read lost its records whenever that read had not finished yet.
                     try {
                         ReadReplyProcessor.process(reply);
+                        HealthConnectExtras.readAll(client, coroutines, granted);
                         getChangesToken();
                     } catch (Exception e) {
                         Log.e(TAG, "Failed to process records: " + e);
@@ -365,7 +375,7 @@ public class HealthGamut {
     }
 
     private void getChangesToken() {
-        client.getChangesToken(new ChangesTokenRequest(records, new HashSet<>()),
+        client.getChangesToken(new ChangesTokenRequest(HealthConnectExtras.tokenRecords(records, granted), new HashSet<>()),
                 coroutines.getContinuation((tokenResult, throwable) -> {
                     if (throwable != null) {
                         Log.e(TAG, "Failed to retrieve Health Connect changes token: " + throwable);
