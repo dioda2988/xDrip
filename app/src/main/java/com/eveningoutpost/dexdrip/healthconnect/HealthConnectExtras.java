@@ -98,8 +98,8 @@ public class HealthConnectExtras {
                 HealthExtraStore.get().putBp(
                         r.getMetadata().getId(),
                         r.getTime().toEpochMilli(),
-                        r.getSystolic().getInMillimetersOfMercury(),
-                        r.getDiastolic().getInMillimetersOfMercury(),
+                        r.getSystolic().getMillimetersOfMercury(),
+                        r.getDiastolic().getMillimetersOfMercury(),
                         r.getMetadata().getDataOrigin().getPackageName());
             } else if (record instanceof SleepSessionRecord) {
                 final SleepSessionRecord r = (SleepSessionRecord) record;
